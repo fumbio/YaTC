@@ -10,6 +10,8 @@ void board_Init( Board *pBoard )
 bool board_CanPlace( const Board *pBoard, const Tetromino *pTetromino )
 {
     bool canPlace = true;
+    int  boardX;
+    int  boardY;
 
     for( int y = 0; y < TETROMINO_SIZE; ++y )
     {
@@ -17,8 +19,8 @@ bool board_CanPlace( const Board *pBoard, const Tetromino *pTetromino )
         {
             if( true == tetromino_HasCell( pTetromino, x, y ) )
             {
-                int boardX = pTetromino->x + x;
-                int boardY = pTetromino->y + y;
+                boardX = pTetromino->x + x;
+                boardY = pTetromino->y + y;
 
                 /* Cells above the visible board are allowed until the piece locks. */
                 if( boardX < 0 || boardX >= BOARD_WIDTH || boardY >= BOARD_HEIGHT ||
@@ -42,6 +44,7 @@ bool board_CanPlace( const Board *pBoard, const Tetromino *pTetromino )
 bool board_Lock( Board *pBoard, const Tetromino *pTetromino )
 {
     bool isInside = true;
+    int  boardY;
 
     for( int y = 0; y < TETROMINO_SIZE; ++y )
     {
@@ -49,7 +52,7 @@ bool board_Lock( Board *pBoard, const Tetromino *pTetromino )
         {
             if( true == tetromino_HasCell( pTetromino, x, y ) )
             {
-                int boardY = pTetromino->y + y;
+                boardY = pTetromino->y + y;
 
                 if( boardY < 0 )
                 {
