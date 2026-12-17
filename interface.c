@@ -5,31 +5,31 @@
 #include <SDL3/SDL.h>
 
 #define WINDOW_TITLE          "Tetris"
-#define WINDOW_WIDTH          ( 640    )
-#define WINDOW_HEIGHT         ( 720    )
-#define CELL_SIZE             (  32    )
-#define BOARD_LEFT            (  32    )
-#define BOARD_TOP             (  32    )
-#define BORDER_WIDTH          (   3    )
-#define CELL_GAP              (   1    )
-#define INFO_LEFT             ( 395    )
-#define INFO_TOP              (  48    )
-#define INFO_LINE_HEIGHT      (  32    )
-#define PREVIEW_TOP           ( 180    )
-#define GAME_OVER_TOP         ( 400    )
-#define TEXT_SCALE            (   2.0f )
-#define DEBUG_GLYPH_WIDTH     (   8.0f )
-#define DEBUG_GLYPH_HEIGHT    (   8    )
-#define INFO_RIGHT_MARGIN     (  16    )
-#define TEXT_BUFFER_SIZE      (  64    )
+#define WINDOW_WIDTH          (                                640    )
+#define WINDOW_HEIGHT         (                                720    )
+#define CELL_SIZE             (                                 32    )
+#define BOARD_LEFT            (                                 32    )
+#define BOARD_TOP             (                                 32    )
+#define BORDER_WIDTH          (                                  3    )
+#define CELL_GAP              (                                  1    )
+#define INFO_LEFT             (                                395    )
+#define INFO_TOP              (                                 48    )
+#define INFO_LINE_HEIGHT      (                                 32    )
+#define PREVIEW_TOP           (                                180    )
+#define GAME_OVER_TOP         (                                400    )
+#define TEXT_SCALE            (                                  2.0f )
+#define DEBUG_GLYPH_WIDTH     (                                  8.0f )
+#define DEBUG_GLYPH_HEIGHT    (                                  8    )
+#define INFO_RIGHT_MARGIN     (                                 16    )
+#define TEXT_BUFFER_SIZE      (                                 64    )
 #define TEXT_TEXTURE_WIDTH    ( TEXT_BUFFER_SIZE * DEBUG_GLYPH_HEIGHT )
-#define COLOR_TRANSPARENT     (   0    )
-#define FRAME_DELAY_MS        (  16    )
-#define COLOR_OPAQUE          ( 255    )
-#define BACKGROUND_RED        (  25    )
-#define BACKGROUND_GREEN      (  28    )
-#define BACKGROUND_BLUE       (  35    )
-#define BOARD_BACKGROUND      (  10    )
+#define COLOR_TRANSPARENT     (                                 0    )
+#define FRAME_DELAY_MS        (                                16    )
+#define COLOR_OPAQUE          (                               255    )
+#define BACKGROUND_RED        (                                25    )
+#define BACKGROUND_GREEN      (                                28    )
+#define BACKGROUND_BLUE       (                                35    )
+#define BOARD_BACKGROUND      (                                10    )
 
 typedef struct
 {
@@ -190,6 +190,11 @@ static bool interface_DrawTetromino( const Tetromino *pPiece, int left, int top,
                 }
             }
         }
+
+        if( false == isOk )
+        {
+            break;
+        }
     }
 
     return isOk;
@@ -221,7 +226,7 @@ static bool interface_DrawBoard( const Gameplay *pGame )
         {
             for( int x = 0; x < BOARD_WIDTH; ++x )
             {
-                type = pGame->board.cells[y][x];
+                type = pGame->board[y][x];
                 if( TETROMINO_EMPTY != type &&
                     false == interface_DrawCell( type, BOARD_LEFT + x * CELL_SIZE, BOARD_TOP + y * CELL_SIZE ) )
                 {

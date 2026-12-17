@@ -86,7 +86,7 @@ static void test_Spawn( void )
     gameplay_Init( &game, TEST_SEED, 0 );
     tetromino_Init( &game.current, TETROMINO_O, 3, BOARD_HEIGHT - 2 );
     game.next = TETROMINO_O;
-    game.board.cells[0][4] = TETROMINO_J;
+    game.board[0][4] = TETROMINO_J;
     game.grounded = true;
     game.lockStart = 0;
     gameplay_Update( &game, LOCK_DELAY_MS, false );
@@ -108,13 +108,13 @@ static void test_CollisionAndClearing( void )
 
     for( int x = 0; x < BOARD_WIDTH; ++x )
     {
-        board.cells[BOARD_HEIGHT - 1][x] = TETROMINO_I;
-        board.cells[BOARD_HEIGHT - 2][x] = TETROMINO_J;
+        board[BOARD_HEIGHT - 1][x] = TETROMINO_I;
+        board[BOARD_HEIGHT - 2][x] = TETROMINO_J;
     }
-    board.cells[BOARD_HEIGHT - 3][0] = TETROMINO_T;
+    board[BOARD_HEIGHT - 3][0] = TETROMINO_T;
     CHECK( 2 == board_ClearLines( &board ) );
-    CHECK( TETROMINO_T == board.cells[BOARD_HEIGHT - 1][0] );
-    CHECK( TETROMINO_EMPTY == board.cells[BOARD_HEIGHT - 2][0] );
+    CHECK( TETROMINO_T == board[BOARD_HEIGHT - 1][0] );
+    CHECK( TETROMINO_EMPTY == board[BOARD_HEIGHT - 2][0] );
 }
 
 static void test_WallKicks( void )
@@ -151,13 +151,13 @@ static void test_DropsAndLockDelay( void )
     CHECK( 35 == game.score );
     CHECK( true == game.grounded );
     gameplay_Update( &game, SOFT_DROP_MS + LOCK_DELAY_MS - 1, true );
-    CHECK( TETROMINO_EMPTY == game.board.cells[BOARD_HEIGHT - 1][4] );
+    CHECK( TETROMINO_EMPTY == game.board[BOARD_HEIGHT - 1][4] );
 
     gameplay_Action( &game, GAMEPLAY_ROTATE_LEFT, SOFT_DROP_MS + LOCK_DELAY_MS - 1 );
     gameplay_Update( &game, SOFT_DROP_MS + LOCK_DELAY_MS, true );
-    CHECK( TETROMINO_EMPTY == game.board.cells[BOARD_HEIGHT - 1][4] );
+    CHECK( TETROMINO_EMPTY == game.board[BOARD_HEIGHT - 1][4] );
     gameplay_Update( &game, SOFT_DROP_MS + LOCK_DELAY_MS * 2 - 1, true );
-    CHECK( TETROMINO_O == game.board.cells[BOARD_HEIGHT - 1][4] );
+    CHECK( TETROMINO_O == game.board[BOARD_HEIGHT - 1][4] );
 }
 
 static void test_GravityAndBlockedMove( void )
@@ -176,7 +176,7 @@ static void test_GravityAndBlockedMove( void )
     game.lockStart = 1000;
     gameplay_Action( &game, GAMEPLAY_LEFT, 1499 );
     gameplay_Update( &game, 1500, false );
-    CHECK( TETROMINO_O == game.board.cells[BOARD_HEIGHT - 1][0] );
+    CHECK( TETROMINO_O == game.board[BOARD_HEIGHT - 1][0] );
 }
 
 static void test_ScoringAndTopOut( void )
@@ -185,10 +185,10 @@ static void test_ScoringAndTopOut( void )
     gameplay_Init( &game, TEST_SEED, 0 );
     for( int x = 0; x < BOARD_WIDTH; ++x )
     {
-        game.board.cells[BOARD_HEIGHT - 1][x] = TETROMINO_J;
+        game.board[BOARD_HEIGHT - 1][x] = TETROMINO_J;
     }
-    game.board.cells[BOARD_HEIGHT - 1][4] = TETROMINO_EMPTY;
-    game.board.cells[BOARD_HEIGHT - 1][5] = TETROMINO_EMPTY;
+    game.board[BOARD_HEIGHT - 1][4] = TETROMINO_EMPTY;
+    game.board[BOARD_HEIGHT - 1][5] = TETROMINO_EMPTY;
     game.lines = 10;
     tetromino_Init( &game.current, TETROMINO_O, 3, BOARD_HEIGHT - 2 );
     game.grounded = true;
@@ -199,12 +199,12 @@ static void test_ScoringAndTopOut( void )
 
     gameplay_Init( &game, TEST_SEED, 0 );
     tetromino_Init( &game.current, TETROMINO_O, 3, -1 );
-    game.board.cells[1][4] = TETROMINO_J;
+    game.board[1][4] = TETROMINO_J;
     game.grounded = true;
     game.lockStart = 0;
     gameplay_Update( &game, LOCK_DELAY_MS, false );
     CHECK( true == game.gameOver );
-    CHECK( TETROMINO_O == game.board.cells[0][4] );
+    CHECK( TETROMINO_O == game.board[0][4] );
 }
 
 int main( void )

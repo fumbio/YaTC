@@ -6,10 +6,7 @@
 #define BOARD_WIDTH  ( 10 )
 #define BOARD_HEIGHT ( 20 )
 
-typedef struct
-{
-    TetrominoType cells[BOARD_HEIGHT][BOARD_WIDTH];
-} Board;
+typedef TetrominoType Board[BOARD_HEIGHT][BOARD_WIDTH];
 
 void board_Init( Board *pBoard );
 /* A piece may be partly above the board, but not through its sides, floor or stack. */
