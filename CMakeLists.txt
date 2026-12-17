@@ -3,9 +3,9 @@ project(Tetris LANGUAGES C)
 
 find_package(SDL3 REQUIRED CONFIG)
 
-add_executable(tetris main.c gameplay.c interface.c board.c tetromino.c)
-target_compile_features(tetris PRIVATE c_std_11)
-target_link_libraries(tetris PRIVATE SDL3::SDL3)
+add_executable(yatc main.c gameplay.c interface.c board.c tetromino.c)
+target_compile_features(yatc PRIVATE c_std_11)
+target_link_libraries(yatc PRIVATE SDL3::SDL3)
 
 include(CTest)
 if(BUILD_TESTING)
