@@ -27,10 +27,6 @@
 #define COLOR_TRANSPARENT     (                                 0     )
 #define FRAME_DELAY_MS        (                                16     )
 #define COLOR_OPAQUE          (                               255     )
-#define BACKGROUND_RED        (                                25     )
-#define BACKGROUND_GREEN      (                                28     )
-#define BACKGROUND_BLUE       (                                35     )
-#define BOARD_BACKGROUND      (                                10     )
 
 static SDL_Window   *m_pWindow;
 static SDL_Renderer *m_pRenderer;
@@ -167,7 +163,7 @@ bool interface_Render( const GameSession *pSession )
 {
     bool isOk = true;
     
-    if( false == SDL_SetRenderDrawColor( m_pRenderer, BACKGROUND_RED, BACKGROUND_GREEN, BACKGROUND_BLUE, COLOR_OPAQUE ) ||
+    if( false == SDL_SetRenderDrawColor( m_pRenderer, 0, 0, 0, COLOR_OPAQUE ) ||
         false == SDL_RenderClear( m_pRenderer ) ||
         false == interface_DrawBoard( pSession ) ||
         false == interface_DrawInfo( pSession ) ||
@@ -252,7 +248,7 @@ static bool interface_DrawBoard( const GameSession *pSession )
     SDL_FRect     rightBorder  = { BOARD_LEFT + BOARD_WIDTH * CELL_SIZE, BOARD_TOP                           , BORDER_WIDTH                              , BOARD_HEIGHT * CELL_SIZE + BORDER_WIDTH };
     SDL_FRect     bottomBorder = { BOARD_LEFT - BORDER_WIDTH           , BOARD_TOP + BOARD_HEIGHT * CELL_SIZE, BOARD_WIDTH * CELL_SIZE + BORDER_WIDTH * 2, BORDER_WIDTH                            };
 
-    if( false == SDL_SetRenderDrawColor( m_pRenderer, BOARD_BACKGROUND, BOARD_BACKGROUND, BOARD_BACKGROUND, COLOR_OPAQUE ) ||
+    if( false == SDL_SetRenderDrawColor( m_pRenderer, 0, 0, 0, COLOR_OPAQUE ) ||
         false == SDL_RenderFillRect( m_pRenderer, &background ) ||
         false == SDL_SetRenderDrawColor( m_pRenderer, COLOR_OPAQUE, COLOR_OPAQUE, COLOR_OPAQUE, COLOR_OPAQUE ) ||
         false == SDL_RenderFillRect( m_pRenderer, &leftBorder ) ||
