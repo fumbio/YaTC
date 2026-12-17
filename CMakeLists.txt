@@ -17,6 +17,9 @@ if(WIN32 AND TARGET SDL3::SDL3-shared)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             $<TARGET_FILE:SDL3::SDL3-shared>
             $<TARGET_FILE_DIR:yatc>
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "$<TARGET_FILE_DIR:SDL3::SDL3-shared>/libiconv-2.dll"
+            $<TARGET_FILE_DIR:yatc>
     )
 endif()
 
