@@ -243,36 +243,114 @@ void gameplay_Update( Gameplay *pGame, uint64_t now, bool softDrop )
     }
 }
 
+void gameplay_InitSession( GameSession *pSession, uint32_t seed, uint64_t now )
+{
+    gameplay_Init( &pSession->game, seed, now );
+    pSession->state = SESSION_START;
+    pSession->pausedAt = now;
+}
+
+void gameplay_SessionCommand( GameSession *pSession, SessionCommand command, uint32_t seed, uint64_t now )
+{
+    uint64_t pausedDuration;
+
+    if( SESSION_ENTER == command &&
+      ( SESSION_START == pSession->state || SESSION_PAUSED == pSession->state || SESSION_GAME_OVER == pSession->state ) )
+    {
+        gameplay_Init( &pSession->game, seed, now );
+        pSession->state = SESSION_PLAYING;
+    }
+    else if( SESSION_ESCAPE == command && SESSION_PLAYING == pSession->state )
+    {
+        pSession->pausedAt = now;
+        pSession->state = SESSION_PAUSED;
+    }
+    else if( SESSION_ESCAPE == command && SESSION_PAUSED == pSession->state )
+    {
+        pausedDuration = now - pSession->pausedAt;
+
+        /* Preserve the elapsed gravity and lock delays across the pause. */
+        pSession->game.lastFall += pausedDuration;
+        if( true == pSession->game.grounded )
+        {
+            pSession->game.lockStart += pausedDuration;
+        }
+        pSession->state = SESSION_PLAYING;
+    }
+}
+
+void gameplay_UpdateSession( GameSession *pSession, uint64_t now, bool softDrop )
+{
+    if( SESSION_PLAYING == pSession->state )
+    {
+        gameplay_Update( &pSession->game, now, softDrop );
+        if( true == pSession->game.gameOver )
+        {
+            pSession->state = SESSION_GAME_OVER;
+        }
+    }
+}
+
 void gameplay_RunLoop( void )
 {
     bool           running = true;
-    bool           isSoftDropping;
     uint32_t       seed;
-    uint64_t       lastFrame;
     uint64_t       now;
-    Gameplay       game;
+    GameSession    session;
     InterfaceEvent event;
 
     // Using time as seed for getting random Tetrominoes
-    seed      = ( uint32_t ) time( NULL );
-    lastFrame = interface_Time();
-    gameplay_Init( &game, seed, lastFrame );
+    seed = ( uint32_t ) time( NULL );
+    now  = interface_Time();
+    gameplay_InitSession( &session, seed, now );
 
     while( true )
     {
-        now            = interface_Time();
-        isSoftDropping = interface_SoftDrop();
-        gameplay_Update( &game, now, isSoftDropping );
+        now = interface_Time();
+        gameplay_UpdateSession( &session, now, interface_SoftDrop() );
 
         while( true == interface_PollEvent( &event ) )
         {
             switch( event )
             {
-                case INTERFACE_LEFT        : { gameplay_Action( &game, GAMEPLAY_LEFT        , now ); break; }
-                case INTERFACE_RIGHT       : { gameplay_Action( &game, GAMEPLAY_RIGHT       , now ); break; }
-                case INTERFACE_ROTATE_LEFT : { gameplay_Action( &game, GAMEPLAY_ROTATE_LEFT , now ); break; }
-                case INTERFACE_ROTATE_RIGHT: { gameplay_Action( &game, GAMEPLAY_ROTATE_RIGHT, now ); break; }
-                case INTERFACE_SONIC_DROP  : { gameplay_Action( &game, GAMEPLAY_SONIC_DROP  , now ); break; }
+                case INTERFACE_ENTER:
+                {
+                    seed = ( uint32_t ) time( NULL );
+                    gameplay_SessionCommand( &session, SESSION_ENTER, seed, now );
+                    break;
+                }
+
+                case INTERFACE_ESCAPE:
+                {
+                    gameplay_SessionCommand( &session, SESSION_ESCAPE, seed, now );
+                    break;
+                }
+
+                case INTERFACE_LEFT:
+                {
+                    if( SESSION_PLAYING == session.state ) { gameplay_Action( &session.game, GAMEPLAY_LEFT, now ); }
+                    break;
+                }
+                case INTERFACE_RIGHT:
+                {
+                    if( SESSION_PLAYING == session.state ) { gameplay_Action( &session.game, GAMEPLAY_RIGHT, now ); }
+                    break;
+                }
+                case INTERFACE_ROTATE_LEFT:
+                {
+                    if( SESSION_PLAYING == session.state ) { gameplay_Action( &session.game, GAMEPLAY_ROTATE_LEFT, now ); }
+                    break;
+                }
+                case INTERFACE_ROTATE_RIGHT:
+                {
+                    if( SESSION_PLAYING == session.state ) { gameplay_Action( &session.game, GAMEPLAY_ROTATE_RIGHT, now ); }
+                    break;
+                }
+                case INTERFACE_SONIC_DROP:
+                {
+                    if( SESSION_PLAYING == session.state ) { gameplay_Action( &session.game, GAMEPLAY_SONIC_DROP, now ); }
+                    break;
+                }
                 
                 case INTERFACE_QUIT: 
                 { 
@@ -287,12 +365,11 @@ void gameplay_RunLoop( void )
             }
         }
 
-        if( false == running || false == interface_Render( &game, now - lastFrame ) )
+        if( false == running || false == interface_Render( &session ) )
         {
             break;
         }
 
-        lastFrame = now;
         interface_Wait();
     }
 }

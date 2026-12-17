@@ -27,10 +27,34 @@ typedef struct
     bool          gameOver;
 } Gameplay;
 
+typedef enum
+{
+    SESSION_START,
+    SESSION_PLAYING,
+    SESSION_PAUSED,
+    SESSION_GAME_OVER
+} SessionState;
+
+typedef enum
+{
+    SESSION_ENTER,
+    SESSION_ESCAPE
+} SessionCommand;
+
+typedef struct
+{
+    Gameplay     game;
+    SessionState state;
+    uint64_t     pausedAt;
+} GameSession;
+
 /* Times are elapsed milliseconds from the same monotonic clock. */
 void gameplay_Init( Gameplay *pGame, uint32_t seed, uint64_t now );
 void gameplay_Action( Gameplay *pGame, GameplayAction action, uint64_t now );
 void gameplay_Update( Gameplay *pGame, uint64_t now, bool softDrop );
+void gameplay_InitSession( GameSession *pSession, uint32_t seed, uint64_t now );
+void gameplay_SessionCommand( GameSession *pSession, SessionCommand command, uint32_t seed, uint64_t now );
+void gameplay_UpdateSession( GameSession *pSession, uint64_t now, bool softDrop );
 void gameplay_RunLoop( void );
 
 #endif // GAMEPLAY_H

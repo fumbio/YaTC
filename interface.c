@@ -23,37 +23,23 @@
 #define INFO_RIGHT_MARGIN     (                                 16    )
 #define TEXT_BUFFER_SIZE      (                                 64    )
 #define TEXT_TEXTURE_WIDTH    ( TEXT_BUFFER_SIZE * DEBUG_GLYPH_HEIGHT )
-#define COLOR_TRANSPARENT     (                                 0    )
-#define FRAME_DELAY_MS        (                                16    )
-#define COLOR_OPAQUE          (                               255    )
-#define BACKGROUND_RED        (                                25    )
-#define BACKGROUND_GREEN      (                                28    )
-#define BACKGROUND_BLUE       (                                35    )
-#define BOARD_BACKGROUND      (                                10    )
-
-typedef struct
-{
-    Uint8 red;
-    Uint8 green;
-    Uint8 blue;
-} Color;
-
-/* Colors follow the conventional colors for I, O, T, J, L, S and Z. */
-static const Color m_PieceColors[TETROMINO_TYPE_COUNT + 1] =
-{
-    {   0,   0,   0 },
-    {   0, 240, 240 }, 
-    { 240, 240,   0 }, 
-    { 160,   0, 240 },
-    {   0,   0, 240 }, 
-    { 240, 160,   0 }, 
-    {   0, 240,   0 }, 
-    { 240,   0,   0 }
-};
+#define COLOR_TRANSPARENT     (                                 0     )
+#define FRAME_DELAY_MS        (                                16     )
+#define COLOR_OPAQUE          (                               255     )
+#define BACKGROUND_RED        (                                25     )
+#define BACKGROUND_GREEN      (                                28     )
+#define BACKGROUND_BLUE       (                                35     )
+#define BOARD_BACKGROUND      (                                10     )
 
 static SDL_Window   *m_pWindow;
 static SDL_Renderer *m_pRenderer;
 static SDL_Texture  *m_pTextTexture;
+
+static bool interface_DrawCell( const Color *pColor, int x, int y );
+static bool interface_DrawTetromino( const Tetromino *pPiece, int left, int top, bool clipAbove );
+static bool interface_DrawBoard( const GameSession *pSession );
+static bool interface_DrawText( const char *pText, int x, int y, float scale, Color color );
+static bool interface_DrawInfo( const GameSession *pSession );
 
 bool interface_Init( void )
 {
@@ -115,9 +101,20 @@ bool interface_PollEvent( InterfaceEvent *pEvent )
         {
             switch( event.key.scancode )
             {
-                case SDL_SCANCODE_ESCAPE: { *pEvent = INTERFACE_QUIT;  break; }
                 case SDL_SCANCODE_LEFT  : { *pEvent = INTERFACE_LEFT;  break; }
                 case SDL_SCANCODE_RIGHT : { *pEvent = INTERFACE_RIGHT; break; }
+
+                case SDL_SCANCODE_ESCAPE:
+                {
+                    if( false == event.key.repeat ) { *pEvent = INTERFACE_ESCAPE; }
+                    break;
+                }
+                case SDL_SCANCODE_RETURN:
+                case SDL_SCANCODE_KP_ENTER:
+                {
+                    if( false == event.key.repeat ) { *pEvent = INTERFACE_ENTER; }
+                    break;
+                }
 
                 case SDL_SCANCODE_UP:
                 case SDL_SCANCODE_X:
@@ -156,10 +153,44 @@ bool interface_SoftDrop( void )
     return isSoftDropping;
 }
 
-static bool interface_DrawCell( TetrominoType type, int x, int y )
+bool interface_Render( const GameSession *pSession )
+{
+    bool isOk = true;
+    
+    if( false == SDL_SetRenderDrawColor( m_pRenderer, BACKGROUND_RED, BACKGROUND_GREEN, BACKGROUND_BLUE, COLOR_OPAQUE ) ||
+        false == SDL_RenderClear( m_pRenderer ) ||
+        false == interface_DrawBoard( pSession ) ||
+        false == interface_DrawInfo( pSession ) ||
+        false == SDL_RenderPresent( m_pRenderer ) )
+    {
+        fprintf( stderr, "Rendering failed: %s\n", SDL_GetError() );
+        isOk = false;
+    }
+
+    return isOk;
+}
+
+uint64_t interface_Time( void )
+{
+    return SDL_GetTicks();
+}
+
+void interface_Wait( void )
+{
+    SDL_Delay( FRAME_DELAY_MS );
+}
+
+void interface_Shutdown( void )
+{
+    SDL_DestroyTexture( m_pTextTexture );
+    SDL_DestroyRenderer( m_pRenderer );
+    SDL_DestroyWindow( m_pWindow );
+    SDL_Quit();
+}
+
+static bool interface_DrawCell( const Color *pColor, int x, int y )
 {
     bool         isOk;
-    const Color *pColor = &m_PieceColors[type];
     SDL_FRect    rect =
     {
         (float)( x + CELL_GAP ), (float)( y + CELL_GAP ),
@@ -182,7 +213,7 @@ static bool interface_DrawTetromino( const Tetromino *pPiece, int left, int top,
         {
             if( true == tetromino_HasCell( pPiece, x, y ) && ( false == clipAbove || pPiece->y + y >= 0 ) )
             {
-                if( false == interface_DrawCell( pPiece->type, left + ( pPiece->x + x ) * CELL_SIZE,
+                if( false == interface_DrawCell( pPiece->pColor, left + ( pPiece->x + x ) * CELL_SIZE,
                                                 top + ( pPiece->y + y ) * CELL_SIZE ) )
                 {
                     isOk = false;
@@ -200,15 +231,16 @@ static bool interface_DrawTetromino( const Tetromino *pPiece, int left, int top,
     return isOk;
 }
 
-static bool interface_DrawBoard( const Gameplay *pGame )
+static bool interface_DrawBoard( const GameSession *pSession )
 {
     bool          isDrawable   = true;
+    const Gameplay *pGame      = &pSession->game;
+    Color         color;
     TetrominoType type;
-    SDL_FRect     background   = { BOARD_LEFT                          , BOARD_TOP, BOARD_WIDTH * CELL_SIZE, BOARD_HEIGHT * CELL_SIZE };
-    SDL_FRect     leftBorder   = { BOARD_LEFT - BORDER_WIDTH           , BOARD_TOP, BORDER_WIDTH, BOARD_HEIGHT * CELL_SIZE + BORDER_WIDTH };
-    SDL_FRect     rightBorder  = { BOARD_LEFT + BOARD_WIDTH * CELL_SIZE, BOARD_TOP, BORDER_WIDTH, BOARD_HEIGHT * CELL_SIZE + BORDER_WIDTH };
-    SDL_FRect     bottomBorder = { BOARD_LEFT - BORDER_WIDTH, BOARD_TOP + BOARD_HEIGHT * CELL_SIZE,
-                               BOARD_WIDTH * CELL_SIZE + BORDER_WIDTH * 2, BORDER_WIDTH };
+    SDL_FRect     background   = { BOARD_LEFT                          , BOARD_TOP                           , BOARD_WIDTH * CELL_SIZE                   , BOARD_HEIGHT * CELL_SIZE                };
+    SDL_FRect     leftBorder   = { BOARD_LEFT - BORDER_WIDTH           , BOARD_TOP                           , BORDER_WIDTH                              , BOARD_HEIGHT * CELL_SIZE + BORDER_WIDTH };
+    SDL_FRect     rightBorder  = { BOARD_LEFT + BOARD_WIDTH * CELL_SIZE, BOARD_TOP                           , BORDER_WIDTH                              , BOARD_HEIGHT * CELL_SIZE + BORDER_WIDTH };
+    SDL_FRect     bottomBorder = { BOARD_LEFT - BORDER_WIDTH           , BOARD_TOP + BOARD_HEIGHT * CELL_SIZE, BOARD_WIDTH * CELL_SIZE + BORDER_WIDTH * 2, BORDER_WIDTH                            };
 
     if( false == SDL_SetRenderDrawColor( m_pRenderer, BOARD_BACKGROUND, BOARD_BACKGROUND, BOARD_BACKGROUND, COLOR_OPAQUE ) ||
         false == SDL_RenderFillRect( m_pRenderer, &background ) ||
@@ -227,8 +259,9 @@ static bool interface_DrawBoard( const Gameplay *pGame )
             for( int x = 0; x < BOARD_WIDTH; ++x )
             {
                 type = pGame->board[y][x];
-                if( TETROMINO_EMPTY != type &&
-                    false == interface_DrawCell( type, BOARD_LEFT + x * CELL_SIZE, BOARD_TOP + y * CELL_SIZE ) )
+                if( TETROMINO_EMPTY != type && ( 
+                    false == tetromino_ColorType( type, &color ) ||
+                    false == interface_DrawCell( &color, BOARD_LEFT + x * CELL_SIZE, BOARD_TOP + y * CELL_SIZE ) ) )
                 {
                     isDrawable = false;
                     break;
@@ -243,7 +276,8 @@ static bool interface_DrawBoard( const Gameplay *pGame )
 
         if( true == isDrawable )
         {
-            isDrawable = pGame->gameOver || interface_DrawTetromino( &pGame->current, BOARD_LEFT, BOARD_TOP, true );
+            isDrawable = SESSION_START == pSession->state || SESSION_GAME_OVER == pSession->state ||
+                         interface_DrawTetromino( &pGame->current, BOARD_LEFT, BOARD_TOP, true );
         }
     }
 
@@ -280,21 +314,24 @@ static bool interface_DrawText( const char *pText, int x, int y, float scale, Co
     return isOk;
 }
 
-static bool interface_DrawInfo( const Gameplay *pGame, uint64_t frameMs )
+static bool interface_DrawInfo( const GameSession *pSession )
 {
     bool        isOk = false;
     char        scoreText[TEXT_BUFFER_SIZE];
-    char        frameText[TEXT_BUFFER_SIZE];
+    char        linesText[TEXT_BUFFER_SIZE];
     float       scoreScale;
     float       scoreWidth;
+    float       linesScale;
+    float       linesWidth;
     float       availableWidth;
     Tetromino   preview;
+    const Gameplay *pGame = &pSession->game;
     const Color white = { COLOR_OPAQUE, COLOR_OPAQUE, COLOR_OPAQUE };
     const Color red   = { COLOR_OPAQUE,            0,            0 };
 
     tetromino_Init( &preview, pGame->next, 0, 0 );
-    snprintf( scoreText, sizeof( scoreText ), "SCORE: %" PRIu64, pGame->score );
-    snprintf( frameText, sizeof( frameText ), "FRAME: %" PRIu64 " MS", frameMs );
+    snprintf( scoreText, sizeof( scoreText ), "SCORE: %llu", pGame->score );
+    snprintf( linesText, sizeof( linesText ), "LINES: %u"  , pGame->lines );
 
     /* Fit long scores without changing the layout of the rest of the panel. */
     scoreScale     = TEXT_SCALE;
@@ -306,52 +343,48 @@ static bool interface_DrawInfo( const Gameplay *pGame, uint64_t frameMs )
         scoreScale *= availableWidth / scoreWidth;
     }
 
-    if( true == interface_DrawTetromino( &preview , INFO_LEFT, PREVIEW_TOP                   , false             ) &&
-        true == interface_DrawText     ( scoreText, INFO_LEFT, INFO_TOP                      , scoreScale, white ) &&
-        true == interface_DrawText     ( frameText, INFO_LEFT, INFO_TOP + INFO_LINE_HEIGHT   , TEXT_SCALE, white ) &&
-        true == interface_DrawText     ( "NEXT:"  , INFO_LEFT, PREVIEW_TOP - INFO_LINE_HEIGHT, TEXT_SCALE, white )    )
+    linesScale = TEXT_SCALE;
+    linesWidth = ( float ) SDL_strlen( linesText ) * DEBUG_GLYPH_WIDTH * linesScale;
+    if( linesWidth > availableWidth )
     {
-        if( false == pGame->gameOver                                                               ||
-            true  == interface_DrawText( "GAME OVER!", INFO_LEFT, GAME_OVER_TOP, TEXT_SCALE, red )    )
+        linesScale *= availableWidth / linesWidth;
+    }
+
+    if( true == interface_DrawText( scoreText, INFO_LEFT, INFO_TOP, scoreScale, white ) &&
+        true == interface_DrawText( linesText, INFO_LEFT, INFO_TOP + INFO_LINE_HEIGHT, linesScale, white ) )
+    {
+        isOk = true;
+        if( SESSION_START == pSession->state )
         {
-            isOk = true;
+            isOk = interface_DrawText( "Press Enter", INFO_LEFT, PREVIEW_TOP, TEXT_SCALE, white ) &&
+                   interface_DrawText( "key to start", INFO_LEFT, PREVIEW_TOP + INFO_LINE_HEIGHT, TEXT_SCALE, white );
+        }
+        else
+        {
+            isOk = interface_DrawTetromino( &preview, INFO_LEFT, PREVIEW_TOP, false ) &&
+                   interface_DrawText( "NEXT:", INFO_LEFT, PREVIEW_TOP - INFO_LINE_HEIGHT, TEXT_SCALE, white );
+            if( true == isOk)
+            {
+                if( SESSION_GAME_OVER == pSession->state || SESSION_PAUSED == pSession->state )
+                {
+                    if( SESSION_GAME_OVER == pSession->state )
+                    {
+                        isOk = interface_DrawText( "GAME OVER!", INFO_LEFT, GAME_OVER_TOP, TEXT_SCALE, red );
+                    }
+                    else
+                    {
+                        isOk = interface_DrawText( "PAUSED", INFO_LEFT, GAME_OVER_TOP, TEXT_SCALE, white ) &&
+                               interface_DrawText( "Esc: resume", INFO_LEFT, GAME_OVER_TOP + INFO_LINE_HEIGHT, TEXT_SCALE, white );
+                    }
+
+                    if( true == isOk )
+                    {
+                        isOk = interface_DrawText( "Enter: restart", INFO_LEFT, GAME_OVER_TOP + INFO_LINE_HEIGHT * 2, TEXT_SCALE, white );
+                    }
+                }
+            }
         }
     }
 
     return isOk;
-}
-
-bool interface_Render( const Gameplay *pGame, uint64_t frameMs )
-{
-    bool isOk = true;
-    
-    if( false == SDL_SetRenderDrawColor( m_pRenderer, BACKGROUND_RED, BACKGROUND_GREEN, BACKGROUND_BLUE, COLOR_OPAQUE ) ||
-        false == SDL_RenderClear( m_pRenderer ) ||
-        false == interface_DrawBoard( pGame ) ||
-        false == interface_DrawInfo( pGame, frameMs ) ||
-        false == SDL_RenderPresent( m_pRenderer ) )
-    {
-        fprintf( stderr, "Rendering failed: %s\n", SDL_GetError() );
-        isOk = false;
-    }
-
-    return isOk;
-}
-
-uint64_t interface_Time( void )
-{
-    return SDL_GetTicks();
-}
-
-void interface_Wait( void )
-{
-    SDL_Delay( FRAME_DELAY_MS );
-}
-
-void interface_Shutdown( void )
-{
-    SDL_DestroyTexture( m_pTextTexture );
-    SDL_DestroyRenderer( m_pRenderer );
-    SDL_DestroyWindow( m_pWindow );
-    SDL_Quit();
 }

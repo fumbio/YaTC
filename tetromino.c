@@ -1,5 +1,7 @@
 #include "tetromino.h"
 
+#include <string.h>
+
 #define NORMAL_ROTATION_SIZE (  3  )
 #define RANDOM_FALLBACK_SEED (  1u )
 #define RANDOM_SHIFT_LEFT_A  ( 13  )
@@ -18,12 +20,28 @@ static const char *k_pSpawnCells[TETROMINO_TYPE_COUNT] =
     "##.." ".##." "...." "...."  /* Z */
 };
 
+/* Colors follow the conventional colors for I, O, T, J, L, S and Z. */
+static const Color k_PieceColors[TETROMINO_TYPE_COUNT] =
+{
+    {   0, 240, 240 }, 
+    { 240, 240,   0 }, 
+    { 160,   0, 240 },
+    {   0,   0, 240 }, 
+    { 240, 160,   0 }, 
+    {   0, 240,   0 }, 
+    { 240,   0,   0 }
+};
+
 void tetromino_Init( Tetromino *pTetromino, TetrominoType type, int x, int y )
 {
-    pTetromino->type     = type;
-    pTetromino->rotation = 0;
-    pTetromino->x        = x;
-    pTetromino->y        = y;
+    if( type > TETROMINO_EMPTY && type < TETROMINO_COUNT )
+    {
+        pTetromino->type     = type;
+        pTetromino->pColor   = &k_PieceColors[type - TETROMINO_I];
+        pTetromino->rotation = 0;
+        pTetromino->x        = x;
+        pTetromino->y        = y;
+    }
 }
 
 bool tetromino_HasCell( const Tetromino *pTetromino, int x, int y )
@@ -32,41 +50,37 @@ bool tetromino_HasCell( const Tetromino *pTetromino, int x, int y )
     int  previousX;
     int  size;
 
-    do
+    if( x >= 0 && x < TETROMINO_SIZE && y >= 0 && y < TETROMINO_SIZE )
     {
-        if( x < 0 || x >= TETROMINO_SIZE || y < 0 || y >= TETROMINO_SIZE )
-        {
-            break;
-        }
-
         if( TETROMINO_O != pTetromino->type )
         {
             size = ( TETROMINO_I == pTetromino->type ) ? TETROMINO_SIZE : NORMAL_ROTATION_SIZE;
-            if( x >= size || y >= size )
+            if( x < size && y < size )
             {
-                break;
-            }
-            
-            /* Transform the requested cell back to its position in the spawn shape. */
-            for( int i = 0; i < pTetromino->rotation; ++i )
-            {
-                previousX = y;
+                /* Transform the requested cell back to its position in the spawn shape. */
+                for( int i = 0; i < pTetromino->rotation; ++i )
+                {
+                    previousX = y;
 
-                y = size - 1 - x;
-                x = previousX;
+                    y = size - 1 - x;
+                    x = previousX;
+                }
             }
         }
         
         hasCell = '#' == k_pSpawnCells[pTetromino->type - TETROMINO_I][y * TETROMINO_SIZE + x];
-    } while( 0 );
+    }
 
     return hasCell;
 }
 
 void tetromino_InitBag( TetrominoBag *pBag, uint32_t seed )
 {
-    pBag->next = TETROMINO_TYPE_COUNT;
-    pBag->randomState = ( 0 != seed ) ? seed : RANDOM_FALLBACK_SEED;
+    if( NULL != pBag )
+    {
+        pBag->next = TETROMINO_TYPE_COUNT;
+        pBag->randomState = ( 0 != seed ) ? seed : RANDOM_FALLBACK_SEED;
+    }
 }
 
 TetrominoType tetromino_Next( TetrominoBag *pBag )
@@ -101,4 +115,17 @@ TetrominoType tetromino_Next( TetrominoBag *pBag )
     }
     
     return pBag->pieces[pBag->next++];
+}
+
+bool tetromino_ColorType( TetrominoType type, Color *pColor )
+{
+    bool isOk = false;
+
+    if( type > TETROMINO_EMPTY && type < TETROMINO_COUNT && NULL != pColor )
+    {
+        ( void ) memcpy( pColor, &k_PieceColors[type - TETROMINO_I], sizeof( *pColor ) );
+        isOk = true;
+    }
+
+    return isOk;
 }

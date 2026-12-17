@@ -207,6 +207,68 @@ static void test_ScoringAndTopOut( void )
     CHECK( TETROMINO_O == game.board[0][4] );
 }
 
+static void test_SessionMenusAndGravity( void )
+{
+    GameSession session;
+    gameplay_InitSession( &session, TEST_SEED, 0 );
+    CHECK( SESSION_START == session.state );
+    int startY = session.game.current.y;
+    gameplay_UpdateSession( &session, 5000, false );
+    CHECK( startY == session.game.current.y );
+    gameplay_SessionCommand( &session, SESSION_ESCAPE, TEST_SEED, 5000 );
+    CHECK( SESSION_START == session.state );
+
+    gameplay_SessionCommand( &session, SESSION_ENTER, TEST_SEED, 5000 );
+    CHECK( SESSION_PLAYING == session.state );
+    startY = session.game.current.y;
+    gameplay_UpdateSession( &session, 5400, false );
+    gameplay_SessionCommand( &session, SESSION_ESCAPE, TEST_SEED, 5400 );
+    CHECK( SESSION_PAUSED == session.state );
+    gameplay_UpdateSession( &session, 15400, false );
+    CHECK( startY == session.game.current.y );
+    gameplay_SessionCommand( &session, SESSION_ESCAPE, TEST_SEED, 15400 );
+    gameplay_UpdateSession( &session, 15999, false );
+    CHECK( startY == session.game.current.y );
+    gameplay_UpdateSession( &session, 16000, false );
+    CHECK( startY + 1 == session.game.current.y );
+
+    session.game.score = 100;
+    session.game.lines = 5;
+    session.game.board[BOARD_HEIGHT - 1][0] = TETROMINO_I;
+    gameplay_SessionCommand( &session, SESSION_ESCAPE, TEST_SEED, 16000 );
+    gameplay_SessionCommand( &session, SESSION_ENTER, TEST_SEED, 17000 );
+    CHECK( SESSION_PLAYING == session.state );
+    CHECK( 0 == session.game.score );
+    CHECK( 0 == session.game.lines );
+    CHECK( TETROMINO_EMPTY == session.game.board[BOARD_HEIGHT - 1][0] );
+    CHECK( 17000 == session.game.lastFall );
+
+    session.game.gameOver = true;
+    gameplay_SessionCommand( &session, SESSION_ESCAPE, TEST_SEED, 18000 );
+    CHECK( SESSION_PAUSED == session.state );
+    gameplay_SessionCommand( &session, SESSION_ENTER, TEST_SEED, 19000 );
+    CHECK( SESSION_PLAYING == session.state );
+    CHECK( false == session.game.gameOver );
+}
+
+static void test_PausedLockDelay( void )
+{
+    GameSession session;
+    gameplay_InitSession( &session, TEST_SEED, 0 );
+    gameplay_SessionCommand( &session, SESSION_ENTER, TEST_SEED, 0 );
+    tetromino_Init( &session.game.current, TETROMINO_O, 3, BOARD_HEIGHT - 2 );
+    session.game.grounded = true;
+    session.game.lockStart = 0;
+    gameplay_SessionCommand( &session, SESSION_ESCAPE, TEST_SEED, 200 );
+    gameplay_UpdateSession( &session, 5200, false );
+    CHECK( TETROMINO_EMPTY == session.game.board[BOARD_HEIGHT - 1][4] );
+    gameplay_SessionCommand( &session, SESSION_ESCAPE, TEST_SEED, 5200 );
+    gameplay_UpdateSession( &session, 5499, false );
+    CHECK( TETROMINO_EMPTY == session.game.board[BOARD_HEIGHT - 1][4] );
+    gameplay_UpdateSession( &session, 5500, false );
+    CHECK( TETROMINO_O == session.game.board[BOARD_HEIGHT - 1][4] );
+}
+
 int main( void )
 {
     test_PiecesAndBags();
@@ -216,6 +278,8 @@ int main( void )
     test_DropsAndLockDelay();
     test_GravityAndBlockedMove();
     test_ScoringAndTopOut();
+    test_SessionMenusAndGravity();
+    test_PausedLockDelay();
     puts( "All gameplay tests passed." );
     return EXIT_SUCCESS;
 }

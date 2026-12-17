@@ -14,8 +14,12 @@ rendering. The rules can be tested without opening a window.
 | Up or X | Rotate clockwise |
 | Z | Rotate counterclockwise |
 | Space | Sonic drop |
-| Escape | Quit |
+| Enter | Start; restart from the pause menu |
+| Escape | Pause or resume |
 
+Close the window to quit. You can restart the game session after a game over
+or whenever you want in the pause menu.
+Gravity and lock-delay timers do not advance while paused.
 The board is 10 by 20 cells. Pieces use SRS rotations and wall kicks. A
 grounded piece locks after 500 ms; each successful move or rotation resets
 that delay without a reset limit. Sonic drop lands immediately but does not
@@ -29,8 +33,8 @@ level and reduces the interval to 80% of the previous level, down to 50 ms.
 Soft drop uses a 50 ms interval. Scoring uses Nintendo-style line scores
 (40, 100, 300, or 1200 times the level plus one), plus the agreed house-rule
 bonuses of one point per soft-dropped cell and two per sonic-dropped cell.
-The level used for line scoring is the one before the clear. The displayed
-frame time is the elapsed time between successive frames, in milliseconds.
+The level used for line scoring is the one before the clear. The information
+panel displays the total number of lines cleared.
 
 The information panel currently uses SDL's built-in debug font, scaled with
 the window; it is a simple placeholder for a dedicated text renderer.
