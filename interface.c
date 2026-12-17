@@ -5,7 +5,7 @@
 #include <SDL3/SDL.h>
 
 #define WINDOW_TITLE          "Tetris"
-#define WINDOW_WIDTH          (                                640    )
+#define WINDOW_WIDTH          (                                760    )
 #define WINDOW_HEIGHT         (                                720    )
 #define CELL_SIZE             (                                 32    )
 #define BOARD_LEFT            (                                 32    )
@@ -17,6 +17,7 @@
 #define INFO_LINE_HEIGHT      (                                 32    )
 #define PREVIEW_TOP           (                                180    )
 #define GAME_OVER_TOP         (                                400    )
+#define CMD_INFO_TOP          (                                496    )
 #define TEXT_SCALE            (                                  2.0f )
 #define DEBUG_GLYPH_WIDTH     (                                  8.0f )
 #define DEBUG_GLYPH_HEIGHT    (                                  8    )
@@ -35,11 +36,17 @@ static SDL_Window   *m_pWindow;
 static SDL_Renderer *m_pRenderer;
 static SDL_Texture  *m_pTextTexture;
 
+static const Color k_White = { COLOR_OPAQUE, COLOR_OPAQUE, COLOR_OPAQUE };
+static const Color k_Red   = { COLOR_OPAQUE, 0, 0 };
+static const Color k_Black = { 0, 0, 0 };
+
 static bool interface_DrawCell( const Color *pColor, int x, int y );
 static bool interface_DrawTetromino( const Tetromino *pPiece, int left, int top, bool clipAbove );
 static bool interface_DrawBoard( const GameSession *pSession );
-static bool interface_DrawText( const char *pText, int x, int y, float scale, Color color );
+static bool interface_DrawText( const char *pText, int x, int y, float scale, const Color *pColor );
 static bool interface_DrawInfo( const GameSession *pSession );
+static bool interface_DrawPausedSession( const GameSession *pSession );
+static bool interface_DrawCommandInfo( const GameSession *pSession );
 
 bool interface_Init( void )
 {
@@ -72,7 +79,9 @@ bool interface_Init( void )
 
         m_pTextTexture = SDL_CreateTexture( m_pRenderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET,
                                             TEXT_TEXTURE_WIDTH, DEBUG_GLYPH_HEIGHT );
-        if( NULL == m_pTextTexture || false == SDL_SetTextureBlendMode( m_pTextTexture, SDL_BLENDMODE_BLEND ) )
+        if( NULL == m_pTextTexture || 
+            false == SDL_SetTextureBlendMode( m_pTextTexture, SDL_BLENDMODE_BLEND ) ||
+            false == SDL_SetTextureScaleMode( m_pTextTexture, SDL_SCALEMODE_NEAREST ) )
         {
             fprintf( stderr, "Unable to initialize text rendering: %s\n", SDL_GetError() );
             interface_Shutdown();
@@ -81,6 +90,7 @@ bool interface_Init( void )
 
         isOk = true;
     } while( 0 );
+
     return isOk;
 }
 
@@ -259,8 +269,8 @@ static bool interface_DrawBoard( const GameSession *pSession )
             for( int x = 0; x < BOARD_WIDTH; ++x )
             {
                 type = pGame->board[y][x];
-                if( TETROMINO_EMPTY != type && ( 
-                    false == tetromino_ColorType( type, &color ) ||
+                if( TETROMINO_EMPTY != type &&  
+                  ( false == tetromino_ColorType( type, &color ) ||
                     false == interface_DrawCell( &color, BOARD_LEFT + x * CELL_SIZE, BOARD_TOP + y * CELL_SIZE ) ) )
                 {
                     isDrawable = false;
@@ -284,7 +294,7 @@ static bool interface_DrawBoard( const GameSession *pSession )
     return isDrawable;
 }
 
-static bool interface_DrawText( const char *pText, int x, int y, float scale, Color color )
+static bool interface_DrawText( const char *pText, int x, int y, float scale, const Color *pColor )
 {
     bool      isOk;
     float     width       = ( float ) SDL_strlen( pText ) * DEBUG_GLYPH_WIDTH;
@@ -297,7 +307,7 @@ static bool interface_DrawText( const char *pText, int x, int y, float scale, Co
     {
         isOk = SDL_SetRenderDrawColor( m_pRenderer, 0, 0, 0, COLOR_TRANSPARENT ) &&
                SDL_RenderClear( m_pRenderer ) &&
-               SDL_SetRenderDrawColor( m_pRenderer, color.red, color.green, color.blue, COLOR_OPAQUE ) &&
+               SDL_SetRenderDrawColor( m_pRenderer, pColor->red, pColor->green, pColor->blue, COLOR_OPAQUE ) &&
                SDL_RenderDebugText( m_pRenderer, 0, 0, pText );
 
         /* Must be done separately to ensure the window render target is reset even if drawing fails. */
@@ -326,8 +336,6 @@ static bool interface_DrawInfo( const GameSession *pSession )
     float       availableWidth;
     Tetromino   preview;
     const Gameplay *pGame = &pSession->game;
-    const Color white = { COLOR_OPAQUE, COLOR_OPAQUE, COLOR_OPAQUE };
-    const Color red   = { COLOR_OPAQUE,            0,            0 };
 
     tetromino_Init( &preview, pGame->next, 0, 0 );
     snprintf( scoreText, sizeof( scoreText ), "SCORE: %llu", pGame->score );
@@ -350,41 +358,66 @@ static bool interface_DrawInfo( const GameSession *pSession )
         linesScale *= availableWidth / linesWidth;
     }
 
-    if( true == interface_DrawText( scoreText, INFO_LEFT, INFO_TOP, scoreScale, white ) &&
-        true == interface_DrawText( linesText, INFO_LEFT, INFO_TOP + INFO_LINE_HEIGHT, linesScale, white ) )
+    if( true == interface_DrawText( scoreText, INFO_LEFT, INFO_TOP, scoreScale, &k_White ) &&
+        true == interface_DrawText( linesText, INFO_LEFT, INFO_TOP + INFO_LINE_HEIGHT, linesScale, &k_White ) )
     {
         isOk = true;
         if( SESSION_START == pSession->state )
         {
-            isOk = interface_DrawText( "Press Enter", INFO_LEFT, PREVIEW_TOP, TEXT_SCALE, white ) &&
-                   interface_DrawText( "key to start", INFO_LEFT, PREVIEW_TOP + INFO_LINE_HEIGHT, TEXT_SCALE, white );
+            isOk = interface_DrawText( "Press Enter", INFO_LEFT, PREVIEW_TOP, TEXT_SCALE, &k_White ) &&
+                   interface_DrawText( "key to start", INFO_LEFT, PREVIEW_TOP + INFO_LINE_HEIGHT, TEXT_SCALE, &k_White );
         }
         else
         {
             isOk = interface_DrawTetromino( &preview, INFO_LEFT, PREVIEW_TOP, false ) &&
-                   interface_DrawText( "NEXT:", INFO_LEFT, PREVIEW_TOP - INFO_LINE_HEIGHT, TEXT_SCALE, white );
+                   interface_DrawText( "NEXT:", INFO_LEFT, PREVIEW_TOP - INFO_LINE_HEIGHT, TEXT_SCALE, &k_White );
             if( true == isOk)
             {
-                if( SESSION_GAME_OVER == pSession->state || SESSION_PAUSED == pSession->state )
-                {
-                    if( SESSION_GAME_OVER == pSession->state )
-                    {
-                        isOk = interface_DrawText( "GAME OVER!", INFO_LEFT, GAME_OVER_TOP, TEXT_SCALE, red );
-                    }
-                    else
-                    {
-                        isOk = interface_DrawText( "PAUSED", INFO_LEFT, GAME_OVER_TOP, TEXT_SCALE, white ) &&
-                               interface_DrawText( "Esc: resume", INFO_LEFT, GAME_OVER_TOP + INFO_LINE_HEIGHT, TEXT_SCALE, white );
-                    }
-
-                    if( true == isOk )
-                    {
-                        isOk = interface_DrawText( "Enter: restart", INFO_LEFT, GAME_OVER_TOP + INFO_LINE_HEIGHT * 2, TEXT_SCALE, white );
-                    }
-                }
+                isOk = interface_DrawPausedSession( pSession ) && 
+                       interface_DrawCommandInfo  ( pSession );
             }
         }
     }
+
+    return isOk;
+}
+
+static bool interface_DrawPausedSession( const GameSession *pSession )
+{
+    bool isOk  = true;
+    int  line  = 0;
+
+    if( SESSION_GAME_OVER == pSession->state || SESSION_PAUSED == pSession->state )
+    {
+        if( SESSION_GAME_OVER == pSession->state )
+        {
+            isOk = interface_DrawText( "GAME OVER!", INFO_LEFT, GAME_OVER_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_Red );
+        }
+        else
+        {
+            isOk = interface_DrawText( "PAUSED", INFO_LEFT, GAME_OVER_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White );
+        }
+
+        if( true == isOk )
+        {
+            isOk = interface_DrawText( "Enter: restart", INFO_LEFT, GAME_OVER_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White );
+        }
+    }
+
+    return isOk;
+}
+
+static bool interface_DrawCommandInfo( const GameSession *pSession )
+{
+    bool isOk;
+    int  line = 0;
+
+    isOk = interface_DrawText( ( pSession->state != SESSION_PAUSED ) ? "Esc: resume" : "Esc: pause", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White ) &&
+           interface_DrawText( "Left / Right: move", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White ) &&
+           interface_DrawText( "Down: Soft Drop", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White ) &&
+           interface_DrawText( "Up / X: Rotate CW", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White ) &&
+           interface_DrawText( "Z: Rotate CCW", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White ) &&
+           interface_DrawText( "Space: Sonic Drop", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White );
 
     return isOk;
 }

@@ -254,28 +254,46 @@ void gameplay_SessionCommand( GameSession *pSession, SessionCommand command, uin
 {
     uint64_t pausedDuration;
 
-    if( SESSION_ENTER == command &&
-      ( SESSION_START == pSession->state || SESSION_PAUSED == pSession->state || SESSION_GAME_OVER == pSession->state ) )
+    switch ( command )
     {
-        gameplay_Init( &pSession->game, seed, now );
-        pSession->state = SESSION_PLAYING;
-    }
-    else if( SESSION_ESCAPE == command && SESSION_PLAYING == pSession->state )
-    {
-        pSession->pausedAt = now;
-        pSession->state = SESSION_PAUSED;
-    }
-    else if( SESSION_ESCAPE == command && SESSION_PAUSED == pSession->state )
-    {
-        pausedDuration = now - pSession->pausedAt;
-
-        /* Preserve the elapsed gravity and lock delays across the pause. */
-        pSession->game.lastFall += pausedDuration;
-        if( true == pSession->game.grounded )
+        case SESSION_ENTER:  
         {
-            pSession->game.lockStart += pausedDuration;
+            if( SESSION_START     == pSession->state || 
+                SESSION_PAUSED    == pSession->state || 
+                SESSION_GAME_OVER == pSession->state )
+            {
+                gameplay_Init( &pSession->game, seed, now );
+                pSession->state = SESSION_PLAYING;
+            }
+            break;
         }
-        pSession->state = SESSION_PLAYING;
+
+        case SESSION_ESCAPE:
+        {
+            if( SESSION_PLAYING == pSession->state )
+            {
+                pSession->pausedAt = now;
+                pSession->state = SESSION_PAUSED;
+            }
+            else if( SESSION_PAUSED == pSession->state )
+            {
+                pausedDuration = now - pSession->pausedAt;
+
+                /* Preserve the elapsed gravity and lock delays across the pause. */
+                pSession->game.lastFall += pausedDuration;
+                if( true == pSession->game.grounded )
+                {
+                    pSession->game.lockStart += pausedDuration;
+                }
+                pSession->state = SESSION_PLAYING;
+            }
+            break;
+        }
+
+        default:
+        {
+            break;
+        }
     }
 }
 
@@ -294,6 +312,7 @@ void gameplay_UpdateSession( GameSession *pSession, uint64_t now, bool softDrop 
 void gameplay_RunLoop( void )
 {
     bool           running = true;
+    bool           softDrop;
     uint32_t       seed;
     uint64_t       now;
     GameSession    session;
@@ -306,8 +325,9 @@ void gameplay_RunLoop( void )
 
     while( true )
     {
-        now = interface_Time();
-        gameplay_UpdateSession( &session, now, interface_SoftDrop() );
+        now      = interface_Time();
+        softDrop = interface_SoftDrop();
+        gameplay_UpdateSession( &session, now, softDrop );
 
         while( true == interface_PollEvent( &event ) )
         {
