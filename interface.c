@@ -34,7 +34,6 @@ static SDL_Texture  *m_pTextTexture;
 
 static const Color k_White = { COLOR_OPAQUE, COLOR_OPAQUE, COLOR_OPAQUE };
 static const Color k_Red   = { COLOR_OPAQUE, 0, 0 };
-static const Color k_Black = { 0, 0, 0 };
 
 static bool interface_DrawCell( const Color *pColor, int x, int y );
 static bool interface_DrawTetromino( const Tetromino *pPiece, int left, int top, bool clipAbove );
