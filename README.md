@@ -1,6 +1,6 @@
 # YaTC (Yet another Tetris Clone)
 
-This project is just a(nother) Tertis clone using SDL3.
+This project is just a(nother) Tetris clone using SDL3.
 
 It uses C11, SDL3, CMake, and Ninja. The `tetromino` module
 describes pieces and seven-piece bags; `board` owns the grid and line clears;
