@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <SDL3/SDL.h>
 
-#define WINDOW_TITLE          "Tetris"
+#define WINDOW_TITLE          "YaTC (Yet another Tetris Clone)"
 #define WINDOW_WIDTH          (                                760    )
 #define WINDOW_HEIGHT         (                                720    )
 #define CELL_SIZE             (                                 32    )
@@ -412,12 +412,12 @@ static bool interface_DrawCommandInfo( const GameSession *pSession )
     bool isOk;
     int  line = 0;
 
-    isOk = interface_DrawText( ( pSession->state != SESSION_PAUSED ) ? "Esc: resume" : "Esc: pause", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White ) &&
+    isOk = interface_DrawText( ( pSession->state != SESSION_PAUSED ) ? "Esc: pause" : "Esc: resume", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White ) &&
            interface_DrawText( "Left / Right: move", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White ) &&
-           interface_DrawText( "Down: Soft Drop", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White ) &&
-           interface_DrawText( "Up / X: Rotate CW", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White ) &&
-           interface_DrawText( "Z: Rotate CCW", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White ) &&
-           interface_DrawText( "Space: Sonic Drop", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White );
+           interface_DrawText( "Down: soft drop", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White ) &&
+           interface_DrawText( "Up / X: rotate CW", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White ) &&
+           interface_DrawText( "Z: rotate CCW", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White ) &&
+           interface_DrawText( "Space: sonic drop", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White );
 
     return isOk;
 }
