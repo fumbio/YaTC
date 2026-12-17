@@ -24,9 +24,9 @@
 #define INFO_RIGHT_MARGIN     (                                 16    )
 #define TEXT_BUFFER_SIZE      (                                 64    )
 #define TEXT_TEXTURE_WIDTH    ( TEXT_BUFFER_SIZE * DEBUG_GLYPH_HEIGHT )
-#define COLOR_TRANSPARENT     (                                 0     )
-#define FRAME_DELAY_MS        (                                16     )
-#define COLOR_OPAQUE          (                               255     )
+#define COLOR_TRANSPARENT     (                                  0    )
+#define FRAME_DELAY_MS        (                                 16    )
+#define COLOR_OPAQUE          (                                255    )
 
 static SDL_Window   *m_pWindow;
 static SDL_Renderer *m_pRenderer;
@@ -107,15 +107,15 @@ bool interface_PollEvent( InterfaceEvent *pEvent )
         {
             switch( event.key.scancode )
             {
-                case SDL_SCANCODE_LEFT  : { *pEvent = INTERFACE_LEFT;  break; }
-                case SDL_SCANCODE_RIGHT : { *pEvent = INTERFACE_RIGHT; break; }
+                case SDL_SCANCODE_LEFT : { *pEvent = INTERFACE_LEFT;  break; }
+                case SDL_SCANCODE_RIGHT: { *pEvent = INTERFACE_RIGHT; break; }
 
                 case SDL_SCANCODE_ESCAPE:
                 {
                     if( false == event.key.repeat ) { *pEvent = INTERFACE_ESCAPE; }
                     break;
                 }
-                case SDL_SCANCODE_RETURN:
+                case SDL_SCANCODE_RETURN  :
                 case SDL_SCANCODE_KP_ENTER:
                 {
                     if( false == event.key.repeat ) { *pEvent = INTERFACE_ENTER; }
@@ -123,7 +123,7 @@ bool interface_PollEvent( InterfaceEvent *pEvent )
                 }
 
                 case SDL_SCANCODE_UP:
-                case SDL_SCANCODE_X:
+                case SDL_SCANCODE_X :
                 {   
                     if( false == event.key.repeat ) { *pEvent = INTERFACE_ROTATE_RIGHT; }
                     break;
@@ -141,7 +141,10 @@ bool interface_PollEvent( InterfaceEvent *pEvent )
                     break;
                 }
 
-                default: break;
+                default: 
+                {
+                    break;
+                }
             }
         }
     }
@@ -196,8 +199,8 @@ void interface_Shutdown( void )
 
 static bool interface_DrawCell( const Color *pColor, int x, int y )
 {
-    bool         isOk;
-    SDL_FRect    rect =
+    bool      isOk;
+    SDL_FRect rect =
     {
         ( float ) ( x + CELL_GAP ), ( float ) ( y + CELL_GAP ),
         ( float ) ( CELL_SIZE - CELL_GAP * 2 ), ( float ) ( CELL_SIZE - CELL_GAP * 2 )
@@ -239,14 +242,14 @@ static bool interface_DrawTetromino( const Tetromino *pPiece, int left, int top,
 
 static bool interface_DrawBoard( const GameSession *pSession )
 {
-    bool          isDrawable   = true;
+    bool            isDrawable   = true;
     const Gameplay *pGame      = &pSession->game;
-    Color         color;
-    TetrominoType type;
-    SDL_FRect     background   = { BOARD_LEFT                          , BOARD_TOP                           , BOARD_WIDTH * CELL_SIZE                   , BOARD_HEIGHT * CELL_SIZE                };
-    SDL_FRect     leftBorder   = { BOARD_LEFT - BORDER_WIDTH           , BOARD_TOP                           , BORDER_WIDTH                              , BOARD_HEIGHT * CELL_SIZE + BORDER_WIDTH };
-    SDL_FRect     rightBorder  = { BOARD_LEFT + BOARD_WIDTH * CELL_SIZE, BOARD_TOP                           , BORDER_WIDTH                              , BOARD_HEIGHT * CELL_SIZE + BORDER_WIDTH };
-    SDL_FRect     bottomBorder = { BOARD_LEFT - BORDER_WIDTH           , BOARD_TOP + BOARD_HEIGHT * CELL_SIZE, BOARD_WIDTH * CELL_SIZE + BORDER_WIDTH * 2, BORDER_WIDTH                            };
+    Color           color;
+    TetrominoType   type;
+    SDL_FRect       background   = { BOARD_LEFT                          , BOARD_TOP                           , BOARD_WIDTH * CELL_SIZE                   , BOARD_HEIGHT * CELL_SIZE                };
+    SDL_FRect       leftBorder   = { BOARD_LEFT - BORDER_WIDTH           , BOARD_TOP                           , BORDER_WIDTH                              , BOARD_HEIGHT * CELL_SIZE + BORDER_WIDTH };
+    SDL_FRect       rightBorder  = { BOARD_LEFT + BOARD_WIDTH * CELL_SIZE, BOARD_TOP                           , BORDER_WIDTH                              , BOARD_HEIGHT * CELL_SIZE + BORDER_WIDTH };
+    SDL_FRect       bottomBorder = { BOARD_LEFT - BORDER_WIDTH           , BOARD_TOP + BOARD_HEIGHT * CELL_SIZE, BOARD_WIDTH * CELL_SIZE + BORDER_WIDTH * 2, BORDER_WIDTH                            };
 
     if( false == SDL_SetRenderDrawColor( m_pRenderer, 0, 0, 0, COLOR_OPAQUE ) ||
         false == SDL_RenderFillRect( m_pRenderer, &background ) ||
@@ -322,15 +325,15 @@ static bool interface_DrawText( const char *pText, int x, int y, float scale, co
 
 static bool interface_DrawInfo( const GameSession *pSession )
 {
-    bool        isOk = false;
-    char        scoreText[TEXT_BUFFER_SIZE];
-    char        linesText[TEXT_BUFFER_SIZE];
-    float       scoreScale;
-    float       scoreWidth;
-    float       linesScale;
-    float       linesWidth;
-    float       availableWidth;
-    Tetromino   preview;
+    bool            isOk = false;
+    char            scoreText[TEXT_BUFFER_SIZE];
+    char            linesText[TEXT_BUFFER_SIZE];
+    float           scoreScale;
+    float           scoreWidth;
+    float           linesScale;
+    float           linesWidth;
+    float           availableWidth;
+    Tetromino       preview;
     const Gameplay *pGame = &pSession->game;
 
     tetromino_Init( &preview, pGame->next, 0, 0 );
