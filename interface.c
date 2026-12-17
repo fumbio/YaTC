@@ -199,8 +199,8 @@ static bool interface_DrawCell( const Color *pColor, int x, int y )
     bool         isOk;
     SDL_FRect    rect =
     {
-        (float)( x + CELL_GAP ), (float)( y + CELL_GAP ),
-        (float)( CELL_SIZE - CELL_GAP * 2 ), (float)( CELL_SIZE - CELL_GAP * 2 )
+        ( float ) ( x + CELL_GAP ), ( float ) ( y + CELL_GAP ),
+        ( float ) ( CELL_SIZE - CELL_GAP * 2 ), ( float ) ( CELL_SIZE - CELL_GAP * 2 )
     };
 
     isOk = SDL_SetRenderDrawColor( m_pRenderer, pColor->red, pColor->green, pColor->blue, COLOR_OPAQUE ) &&
