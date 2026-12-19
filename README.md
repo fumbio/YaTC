@@ -53,7 +53,7 @@ In that terminal, navigate to the project folder and build and run:
 ```sh
 cmake -S . -B build -G Ninja
 cmake --build build
-build/tetris.exe
+build/yatc.exe
 ```
 
 ## Linux
@@ -67,5 +67,5 @@ From the project directory:
 ```sh
 cmake -S . -B build -G Ninja
 cmake --build build
-build/tetris
+build/yatc
 ```
