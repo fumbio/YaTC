@@ -4,9 +4,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define TETROMINO_SIZE           (                             4 )
-#define TETROMINO_TYPE_COUNT     ( TETROMINO_COUNT - TETROMINO_I )
-#define TETROMINO_ROTATION_COUNT (                             4 )
+#define TETROMINO_SIZE           (                              4 )
+#define TETROMINO_TYPE_COUNT     (  TETROMINO_COUNT - TETROMINO_I )
+#define TETROMINO_ROTATION_COUNT (                              4 )
 
 typedef enum
 {
@@ -21,6 +21,8 @@ typedef enum
     TETROMINO_Z,
 
     TETROMINO_COUNT,
+
+    TETROMINO_GAME_OVER
 } TetrominoType;
 
 typedef struct

@@ -8,6 +8,8 @@
 #define RANDOM_SHIFT_RIGHT   ( 17  )
 #define RANDOM_SHIFT_LEFT_B  (  5  )
 
+#define TETROMINO_COLOR_SIZE ( TETROMINO_TYPE_COUNT + 1 )
+
 /* Each string is the spawn orientation, read left-to-right and top-to-bottom. */
 static const char *k_pSpawnCells[TETROMINO_TYPE_COUNT] =
 {
@@ -21,7 +23,7 @@ static const char *k_pSpawnCells[TETROMINO_TYPE_COUNT] =
 };
 
 /* Colors follow the conventional colors for I, O, T, J, L, S and Z. */
-static const Color k_PieceColors[TETROMINO_TYPE_COUNT] =
+static const Color k_PieceColors[TETROMINO_COLOR_SIZE] =
 {
     {   0, 240, 240 }, 
     { 240, 240,   0 }, 
@@ -29,7 +31,8 @@ static const Color k_PieceColors[TETROMINO_TYPE_COUNT] =
     {   0,   0, 240 }, 
     { 240, 160,   0 }, 
     {   0, 240,   0 }, 
-    { 240,   0,   0 }
+    { 240,   0,   0 },
+    { 128, 128, 128 }
 };
 
 void tetromino_Init( Tetromino *pTetromino, TetrominoType type, int x, int y )
@@ -119,11 +122,13 @@ TetrominoType tetromino_Next( TetrominoBag *pBag )
 
 bool tetromino_ColorType( TetrominoType type, Color *pColor )
 {
-    bool isOk = false;
+    bool         isOk = false;
+    unsigned int index;
 
-    if( type > TETROMINO_EMPTY && type < TETROMINO_COUNT && NULL != pColor )
+    if( NULL != pColor && ( type > TETROMINO_EMPTY && type < TETROMINO_COUNT || TETROMINO_GAME_OVER == type ) )
     {
-        ( void ) memcpy( pColor, &k_PieceColors[type - TETROMINO_I], sizeof( *pColor ) );
+        index = ( TETROMINO_GAME_OVER != type ) ? ( unsigned int )( type - TETROMINO_I ) : ( unsigned int ) ( TETROMINO_COLOR_SIZE - 1 );
+        ( void ) memcpy( pColor, &k_PieceColors[index], sizeof( *pColor ) );
         isOk = true;
     }
 

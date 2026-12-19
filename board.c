@@ -24,7 +24,7 @@ bool board_CanPlace( const Board *pBoard, const Tetromino *pTetromino )
 
                 /* Cells above the visible board are allowed until the piece locks. */
                 if( boardX < 0 || boardX >= BOARD_WIDTH || boardY >= BOARD_HEIGHT ||
-                    ( boardY >= 0 && TETROMINO_EMPTY != ( *pBoard )[boardY][boardX] ) )
+                  ( boardY >= 0 && TETROMINO_EMPTY != ( *pBoard )[boardY][boardX] ) )
                 {
                     canPlace = false;
                     break;

@@ -3,6 +3,8 @@
 
 #include "board.h"
 
+#define LEVEL_NUM( gameplay ) ( ( ( gameplay ).lines / 10u ) + 1u )
+
 typedef enum
 {
     GAMEPLAY_LEFT,

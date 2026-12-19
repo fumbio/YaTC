@@ -65,7 +65,7 @@ static const unsigned int k_LineScores[MAX_LINES_PER_PIECE + 1] =
 
 static bool gameplay_IsGrounded( const Gameplay *pGame );
 static void gameplay_UpdateGround( Gameplay *pGame, uint64_t now, bool reset );
-static void gameplay_Spawn( Gameplay *pGame, uint64_t now );
+static bool gameplay_Spawn( Gameplay *pGame, uint64_t now );
 
 void gameplay_Init( Gameplay *pGame, uint32_t seed, uint64_t now )
 {
@@ -81,7 +81,7 @@ void gameplay_Init( Gameplay *pGame, uint32_t seed, uint64_t now )
         // Need to generate the first Tetromino in the game board
         pGame->next         = tetromino_Next( &pGame->bag );
 
-        gameplay_Spawn( pGame, now );
+        ( void ) gameplay_Spawn( pGame, now );
     }
 }
 
@@ -234,10 +234,10 @@ void gameplay_Update( Gameplay *pGame, uint64_t now, bool softDrop )
             }
             else
             {
-                cleared       = board_ClearLines( &pGame->board );
-                pGame->score += ( uint64_t ) k_LineScores[cleared] * ( level + 1u );
-                pGame->lines += ( unsigned int ) cleared;
-                gameplay_Spawn( pGame, now );
+                cleared         = board_ClearLines( &pGame->board );
+                pGame->score   += ( uint64_t ) k_LineScores[cleared] * ( level + 1u );
+                pGame->lines   += ( unsigned int ) cleared;
+                pGame->gameOver = ( false == gameplay_Spawn( pGame, now ) );
             }
         }
     }
@@ -430,25 +430,25 @@ static void gameplay_UpdateGround( Gameplay *pGame, uint64_t now, bool reset )
     pGame->grounded = grounded;
 }
 
-static void gameplay_Spawn( Gameplay *pGame, uint64_t now )
+static bool gameplay_Spawn( Gameplay *pGame, uint64_t now )
 {
-    int y;
+    int  y;
+    bool canPlace;
 
     y = ( TETROMINO_I == pGame->next ) ? SPAWN_Y + TETROMINO_I_OFFSET_Y : SPAWN_Y;
 
     tetromino_Init( &pGame->current, pGame->next, ( BOARD_WIDTH - TETROMINO_SIZE ) / 2, y );
  
-    // This generates the next Tetromino for the new spawn
-    pGame->next     = tetromino_Next( &pGame->bag );
+    pGame->next = tetromino_Next( &pGame->bag );
     pGame->lastFall = now;
     pGame->grounded = false;
 
-    if( false == board_CanPlace( &pGame->board, &pGame->current ) )
-    {
-        pGame->gameOver = true;
-    }
-    else
+    canPlace = board_CanPlace( &pGame->board, &pGame->current );
+
+    if( true == canPlace )
     {
         gameplay_UpdateGround( pGame, now, false );
     }
+
+    return canPlace;
 }

@@ -15,7 +15,7 @@
 #define INFO_LEFT             (                                395    )
 #define INFO_TOP              (                                 48    )
 #define INFO_LINE_HEIGHT      (                                 32    )
-#define PREVIEW_TOP           (                                180    )
+#define PREVIEW_TOP           (                                212    )
 #define GAME_OVER_TOP         (                                400    )
 #define CMD_INFO_TOP          (                                496    )
 #define TEXT_SCALE            (                                  2.0f )
@@ -35,13 +35,14 @@ static SDL_Texture  *m_pTextTexture;
 static const Color k_White = { COLOR_OPAQUE, COLOR_OPAQUE, COLOR_OPAQUE };
 static const Color k_Red   = { COLOR_OPAQUE, 0, 0 };
 
-static bool interface_DrawCell( const Color *pColor, int x, int y );
-static bool interface_DrawTetromino( const Tetromino *pPiece, int left, int top, bool clipAbove );
-static bool interface_DrawBoard( const GameSession *pSession );
-static bool interface_DrawText( const char *pText, int x, int y, float scale, const Color *pColor );
-static bool interface_DrawInfo( const GameSession *pSession );
-static bool interface_DrawPausedSession( const GameSession *pSession );
-static bool interface_DrawCommandInfo( const GameSession *pSession );
+static bool  interface_DrawCell( const Color *pColor, int x, int y );
+static bool  interface_DrawTetromino( const Tetromino *pPiece, int left, int top, bool clipAbove );
+static bool  interface_DrawBoard( const GameSession *pSession );
+static bool  interface_DrawText( const char *pText, int x, int y, float scale, const Color *pColor );
+static bool  interface_DrawInfo( const GameSession *pSession );
+static bool  interface_DrawPausedSession( const GameSession *pSession );
+static bool  interface_DrawCommandInfo( const GameSession *pSession );
+static float interface_TextScale( const char *text, const float maxWidth );
 
 bool interface_Init( void )
 {
@@ -267,12 +268,19 @@ static bool interface_DrawBoard( const GameSession *pSession )
             for( int x = 0; x < BOARD_WIDTH; ++x )
             {
                 type = pGame->board[y][x];
-                if( TETROMINO_EMPTY != type &&  
-                  ( false == tetromino_ColorType( type, &color ) ||
-                    false == interface_DrawCell( &color, BOARD_LEFT + x * CELL_SIZE, BOARD_TOP + y * CELL_SIZE ) ) )
+                if( TETROMINO_EMPTY != type )
                 {
-                    isDrawable = false;
-                    break;
+                    if( SESSION_GAME_OVER == pSession->state )
+                    {
+                        type = TETROMINO_GAME_OVER;
+                    }
+
+                    if( false == tetromino_ColorType( type, &color ) ||
+                        false == interface_DrawCell( &color, BOARD_LEFT + x * CELL_SIZE, BOARD_TOP + y * CELL_SIZE ) )
+                    {
+                        isDrawable = false;
+                        break;
+                    }
                 }
             }
 
@@ -284,8 +292,7 @@ static bool interface_DrawBoard( const GameSession *pSession )
 
         if( true == isDrawable )
         {
-            isDrawable = SESSION_START == pSession->state || SESSION_GAME_OVER == pSession->state ||
-                         interface_DrawTetromino( &pGame->current, BOARD_LEFT, BOARD_TOP, true );
+            isDrawable = SESSION_START == pSession->state || interface_DrawTetromino( &pGame->current, BOARD_LEFT, BOARD_TOP, true );
         }
     }
 
@@ -324,40 +331,31 @@ static bool interface_DrawText( const char *pText, int x, int y, float scale, co
 
 static bool interface_DrawInfo( const GameSession *pSession )
 {
-    bool            isOk = false;
+    bool            isOk       = false;
     char            scoreText[TEXT_BUFFER_SIZE];
     char            linesText[TEXT_BUFFER_SIZE];
+    char            levelText[TEXT_BUFFER_SIZE];
     float           scoreScale;
-    float           scoreWidth;
     float           linesScale;
-    float           linesWidth;
+    float           levelScale;
     float           availableWidth;
     Tetromino       preview;
-    const Gameplay *pGame = &pSession->game;
+    const Gameplay *pGame      = &pSession->game;
 
     tetromino_Init( &preview, pGame->next, 0, 0 );
-    snprintf( scoreText, sizeof( scoreText ), "SCORE: %llu", pGame->score );
-    snprintf( linesText, sizeof( linesText ), "LINES: %u"  , pGame->lines );
+    snprintf( scoreText, sizeof( scoreText ), "SCORE: %llu", pGame->score        );
+    snprintf( linesText, sizeof( linesText ), "LINES: %u"  , pGame->lines        );
+    snprintf( levelText, sizeof( levelText ), "LEVEL: %u"  , LEVEL_NUM( *pGame ) );
 
-    /* Fit long scores without changing the layout of the rest of the panel. */
-    scoreScale     = TEXT_SCALE;
-    scoreWidth     = ( float ) SDL_strlen( scoreText ) * DEBUG_GLYPH_WIDTH * scoreScale;
     availableWidth = WINDOW_WIDTH - INFO_LEFT - INFO_RIGHT_MARGIN;
 
-    if( scoreWidth > availableWidth )
-    {
-        scoreScale *= availableWidth / scoreWidth;
-    }
-
-    linesScale = TEXT_SCALE;
-    linesWidth = ( float ) SDL_strlen( linesText ) * DEBUG_GLYPH_WIDTH * linesScale;
-    if( linesWidth > availableWidth )
-    {
-        linesScale *= availableWidth / linesWidth;
-    }
+    scoreScale = interface_TextScale( scoreText, availableWidth );
+    linesScale = interface_TextScale( linesText, availableWidth );
+    levelScale = interface_TextScale( levelText, availableWidth );
 
     if( true == interface_DrawText( scoreText, INFO_LEFT, INFO_TOP, scoreScale, &k_White ) &&
-        true == interface_DrawText( linesText, INFO_LEFT, INFO_TOP + INFO_LINE_HEIGHT, linesScale, &k_White ) )
+        true == interface_DrawText( linesText, INFO_LEFT, INFO_TOP + INFO_LINE_HEIGHT, linesScale, &k_White ) &&
+        true == interface_DrawText( levelText, INFO_LEFT, INFO_TOP + 2 * INFO_LINE_HEIGHT, levelScale, &k_White ) )
     {
         isOk = true;
         if( SESSION_START == pSession->state )
@@ -369,7 +367,7 @@ static bool interface_DrawInfo( const GameSession *pSession )
         {
             isOk = interface_DrawTetromino( &preview, INFO_LEFT, PREVIEW_TOP, false ) &&
                    interface_DrawText( "NEXT:", INFO_LEFT, PREVIEW_TOP - INFO_LINE_HEIGHT, TEXT_SCALE, &k_White );
-            if( true == isOk)
+            if( true == isOk )
             {
                 isOk = interface_DrawPausedSession( pSession ) && 
                        interface_DrawCommandInfo  ( pSession );
@@ -418,4 +416,19 @@ static bool interface_DrawCommandInfo( const GameSession *pSession )
            interface_DrawText( "Space: sonic drop", INFO_LEFT, CMD_INFO_TOP + ( line++ ) * INFO_LINE_HEIGHT, TEXT_SCALE, &k_White );
 
     return isOk;
+}
+
+static float interface_TextScale( const char *text, const float maxWidth )
+{
+    float width;
+    float scale = TEXT_SCALE;
+    
+    /* Fit long text without changing the layout of the rest of the panel. */
+    width = ( float ) SDL_strlen( text ) * DEBUG_GLYPH_WIDTH * scale;
+    if( width > maxWidth )
+    {
+        scale *= maxWidth / width;
+    }
+
+    return scale;
 }
