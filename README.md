@@ -1,19 +1,17 @@
 # YaTC (Yet another Tetris Clone)
 
-This project is just a(nother) Tetris clone using SDL3.
+This project is just a(nother) Tetris clone written in C.
 
-It uses C11, SDL3, CMake, and Ninja. The `tetromino` module
-describes pieces and seven-piece bags; `board` owns the grid and line clears;
-`gameplay` handles rules and timing; and `interface` handles SDL events and
-rendering. The rules can be tested without opening a window.
+It uses C11, SDL3, CMake and Ninja.
 
 ## Why?
 
-I was bored and wanted to check out for the first time the SDL (SDL3) library with 
-the help of AI, which was used for teaching me in how to use it.
+I was bored and wanted to check out for the first time out of curiosity
+the SDL library with the help of AI, which was used to teach me how to use it.
 
 The code is not probably the best (the interface module is calling directly the
-function from the SDL without making a proper panel management, for example), but it has been a fun experience and SDL is kind of awesome!
+functions from the SDL without making a proper panel management, for example),
+but it has been a fun experience and SDL is easier to use than I expected (and I like it too!).
 
 ## Playing
 
@@ -24,21 +22,23 @@ function from the SDL without making a proper panel management, for example), bu
 | Up or X | Rotate clockwise |
 | Z | Rotate counterclockwise |
 | Space | Sonic drop |
-| Enter | Start; restart from the pause menu |
+| Enter | Start or restart when paused |
 | Escape | Pause or resume the game session |
 
-Close the window to quit. You can restart the game session after a game over
+Close the window to quit the game. You can restart the game session after a game over
 or whenever you want in the pause menu.
 
-I tried to follow the rules written in https://tetris.wiki (infinite lock delay
-with the ground, Nintendo scoring rules, sonic drop (it scores), soft drop (it scores), 
-wall kick and SRS) and the board is composed of 10 by 20 cells (classic board).
+I tried to follow the rules that I found in https://tetris.wiki (infinite lock delay, 
+Nintendo scoring rules, sonic drop (it scores), soft drop (it scores), wall kicks and SRS) 
+and the board is composed of 10x20 cells.
 
-The cells drop down after interval of time of 1 second at the beginning and,
-for every 10 cleared lines, the level advances and the interval is reduced by
-the 80% of the previous interval, down to a minimum of 50 ms.
+The Tetromino drops down after an interval of time of 1 second at the beginning and, 
+for every 10 cleared lines, the level advances and the interval is reduced by the 
+80% of the previous interval, down to a minimum of 50 ms.
 
-## Windows (used MSYS2 UCRT64)
+That's basically all you need to know to play. 
+
+## Windows (used MinGW 64 bit)
 
 Install the required packages in the MSYS2 UCRT64 terminal:
 
@@ -56,7 +56,7 @@ build/tetris.exe
 
 ## Linux
 
-Install a C compiler, CMake, Ninja, and the SDL3 development package using
+Install a C compiler, CMake, Ninja and the SDL3 development package using
 your distribution's package manager. If SDL3 is not available there, install
 it separately and make its CMake package discoverable via `CMAKE_PREFIX_PATH`.
 
