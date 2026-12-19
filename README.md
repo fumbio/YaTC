@@ -1,5 +1,7 @@
 # YaTC (Yet another Tetris Clone)
 
+<img width="754" height="712" alt="image" src="https://github.com/user-attachments/assets/6e060203-00d2-45c7-8a68-bf365da7f2ed" />
+
 This project is just a(nother) Tetris clone written in C.
 
 It uses C11, SDL3, CMake and Ninja.
