@@ -1,4 +1,5 @@
 #include "gameplay.h"
+#include "tetromino.h"
 
 #include <stdio.h>
 #include <stdlib.h>

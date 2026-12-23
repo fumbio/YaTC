@@ -35,7 +35,6 @@ typedef struct
 typedef struct
 {
     TetrominoType type;
-    const Color  *pColor;
     int           rotation;
     int           x;
     int           y;

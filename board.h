@@ -1,7 +1,7 @@
 #ifndef BOARD_H
 #define BOARD_H
 
-#include "tetromino.h"
+#include "tetromino_common.h"
 
 #define BOARD_WIDTH  ( 10 )
 #define BOARD_HEIGHT ( 20 )

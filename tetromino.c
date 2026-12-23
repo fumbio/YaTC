@@ -2,13 +2,21 @@
 
 #include <string.h>
 
-#define NORMAL_ROTATION_SIZE (  3  )
-#define RANDOM_FALLBACK_SEED (  1u )
-#define RANDOM_SHIFT_LEFT_A  ( 13  )
-#define RANDOM_SHIFT_RIGHT   ( 17  )
-#define RANDOM_SHIFT_LEFT_B  (  5  )
+#define NORMAL_ROTATION_SIZE   (  3  )
+#define RANDOM_FALLBACK_SEED   (  1u )
+#define RANDOM_SHIFT_LEFT_A    ( 13  )
+#define RANDOM_SHIFT_RIGHT     ( 17  )
+#define RANDOM_SHIFT_LEFT_B    (  5  )
+  
+#define TETROMINO_COLOR_SIZE   ( TETROMINO_TYPE_COUNT + 1 )
+#define ARRAY_SIZE(x)          ( sizeof( x ) / sizeof( x[0] ) )
+#define SELECTED_COLOR_PALETTE ( m_ColorPalettes[m_SelectedPaletteIndex] )
 
-#define TETROMINO_COLOR_SIZE ( TETROMINO_TYPE_COUNT + 1 )
+typedef struct
+{
+    const Color *pColors;
+    const char  *pName;
+} ColorPalette;
 
 /* Each string is the spawn orientation, read left-to-right and top-to-bottom. */
 static const char *k_pSpawnCells[TETROMINO_TYPE_COUNT] =
@@ -22,17 +30,35 @@ static const char *k_pSpawnCells[TETROMINO_TYPE_COUNT] =
     "##.." ".##." "...." "...."  /* Z */
 };
 
-/* Colors follow the conventional colors for I, O, T, J, L, S and Z. */
-static const Color k_PieceColors[TETROMINO_COLOR_SIZE] =
+static const Color k_ColorGameOver = { 128, 128, 128 };
+
+static const Color k_ColorPaletteNes[TETROMINO_COLOR_SIZE] =
 {
-    {   0, 240, 240 }, 
-    { 240, 240,   0 }, 
-    { 160,   0, 240 },
-    {   0,   0, 240 }, 
-    { 240, 160,   0 }, 
-    {   0, 240,   0 }, 
-    { 240,   0,   0 },
-    { 128, 128, 128 }
+    {   0, 240, 240 }, // I
+    { 240, 240,   0 }, // O
+    { 160,   0, 240 }, // T
+    {   0,   0, 240 }, // J
+    { 240, 160,   0 }, // L
+    {   0, 240,   0 }, // S
+    { 240,   0,   0 }, // Z
+};
+
+static const Color k_ColorPaletteArcade[TETROMINO_COLOR_SIZE] =
+{
+    { 216,  11,  11 }, // I
+    {  29,  41, 201 }, // O
+    {  47, 219,  37 }, // T
+    { 255, 255,  56 }, // J
+    { 255,  65, 240 }, // L
+    {  78, 242, 242 }, // S
+    { 255, 126,  11 }, // Z
+};
+
+static uint8_t      m_SelectedPaletteIndex = 0;
+static ColorPalette m_ColorPalettes[] =
+{
+    { k_ColorPaletteNes,    "NES"    },
+    { k_ColorPaletteArcade, "Arcade" }
 };
 
 void tetromino_Init( Tetromino *pTetromino, TetrominoType type, int x, int y )
@@ -40,7 +66,6 @@ void tetromino_Init( Tetromino *pTetromino, TetrominoType type, int x, int y )
     if( type > TETROMINO_EMPTY && type < TETROMINO_COUNT )
     {
         pTetromino->type     = type;
-        pTetromino->pColor   = &k_PieceColors[type - TETROMINO_I];
         pTetromino->rotation = 0;
         pTetromino->x        = x;
         pTetromino->y        = y;
@@ -124,13 +149,40 @@ bool tetromino_ColorType( TetrominoType type, Color *pColor )
 {
     bool         isOk = false;
     unsigned int index;
+    const Color *pPalette;
 
     if( NULL != pColor && ( type > TETROMINO_EMPTY && type < TETROMINO_COUNT || TETROMINO_GAME_OVER == type ) )
     {
-        index = ( TETROMINO_GAME_OVER != type ) ? ( unsigned int )( type - TETROMINO_I ) : ( unsigned int ) ( TETROMINO_COLOR_SIZE - 1 );
-        ( void ) memcpy( pColor, &k_PieceColors[index], sizeof( *pColor ) );
+        if( type > TETROMINO_EMPTY && type < TETROMINO_COUNT )
+        {
+            index = ( unsigned int )( type - TETROMINO_I );
+            pPalette = &m_ColorPalettes[m_SelectedPaletteIndex].pColors[index];
+        }
+        else
+        {
+            pPalette = &k_ColorGameOver;
+        }
+        
+        ( void ) memcpy( pColor, pPalette, sizeof( *pColor ) );
         isOk = true;
     }
 
     return isOk;
+}
+
+void tetromino_SetColorPalette( bool next )
+{
+    if( true == next )
+    {
+        m_SelectedPaletteIndex = ( m_SelectedPaletteIndex + 1u ) % ARRAY_SIZE( m_ColorPalettes );
+    }
+    else
+    {
+        m_SelectedPaletteIndex = ( m_SelectedPaletteIndex + ARRAY_SIZE( m_ColorPalettes ) - 1u ) % ARRAY_SIZE( m_ColorPalettes );
+    }
+}
+
+const char *tetromino_GetColorPaletteName( void )
+{
+    return m_ColorPalettes[m_SelectedPaletteIndex].pName;
 }

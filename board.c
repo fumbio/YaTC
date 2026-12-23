@@ -1,4 +1,5 @@
 #include "board.h"
+#include "tetromino.h"
 
 #include <string.h>
 

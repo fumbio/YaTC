@@ -1,5 +1,6 @@
 #include "gameplay.h"
 #include "interface.h"
+#include "tetromino.h"
 
 #include <time.h>
 
@@ -66,6 +67,7 @@ static const unsigned int k_LineScores[MAX_LINES_PER_PIECE + 1] =
 static bool gameplay_IsGrounded( const Gameplay *pGame );
 static void gameplay_UpdateGround( Gameplay *pGame, uint64_t now, bool reset );
 static bool gameplay_Spawn( Gameplay *pGame, uint64_t now );
+static void gameplay_Fall( Gameplay *pGame, bool softDrop, uint64_t now, uint64_t interval );
 
 void gameplay_Init( Gameplay *pGame, uint32_t seed, uint64_t now )
 {
@@ -171,7 +173,6 @@ void gameplay_Update( Gameplay *pGame, uint64_t now, bool softDrop )
     unsigned int level;
     int          cleared;
     uint64_t     interval;
-    Tetromino    candidate;
 
     if( false == pGame->gameOver )
     {
@@ -203,28 +204,7 @@ void gameplay_Update( Gameplay *pGame, uint64_t now, bool softDrop )
             pGame->softDropping = softDrop;
         }
 
-        /*
-         * While the piece isn’t grounded and at least one fall interval has elapsed, 
-         * move it down one cell and account for that interval.
-         */
-        while( false == pGame->grounded && now - pGame->lastFall >= interval )
-        {
-            candidate = pGame->current;
-            ++candidate.y;
-            pGame->lastFall += interval;
-
-            if( true == board_CanPlace( &pGame->board, &candidate ) )
-            {
-                pGame->current = candidate;
-
-                if( true == softDrop )
-                {
-                    pGame->score += SOFT_DROP_POINTS;
-                }
-            }
-
-            gameplay_UpdateGround( pGame, pGame->lastFall, false );
-        }
+        gameplay_Fall( pGame, softDrop, now, interval );
 
         if( true == pGame->grounded && now - pGame->lockStart >= LOCK_DELAY_MS )
         {
@@ -346,6 +326,18 @@ void gameplay_RunLoop( void )
                     break;
                 }
 
+                case INTERFACE_NEXT_PALETTE:
+                {
+                    tetromino_SetColorPalette( true );
+                    break;
+                }
+                
+                case INTERFACE_PREV_PALETTE:
+                {
+                    tetromino_SetColorPalette( false );
+                    break;
+                }
+
                 case INTERFACE_LEFT:
                 {
                     if( SESSION_PLAYING == session.state ) { gameplay_Action( &session.game, GAMEPLAY_LEFT, now ); }
@@ -451,4 +443,32 @@ static bool gameplay_Spawn( Gameplay *pGame, uint64_t now )
     }
 
     return canPlace;
+}
+
+static void gameplay_Fall( Gameplay *pGame, bool softDrop, uint64_t now, uint64_t interval )
+{
+    Tetromino candidate;
+
+    /*
+     * If the piece isn’t grounded and at least one fall interval has elapsed, 
+     * move the tetromino down one cell and account for that interval.
+     */
+    if( false == pGame->grounded && now - pGame->lastFall >= interval )
+    {
+        candidate = pGame->current;
+        ++candidate.y;
+        pGame->lastFall = now;
+
+        if( true == board_CanPlace( &pGame->board, &candidate ) )
+        {
+            pGame->current = candidate;
+
+            if( true == softDrop )
+            {
+                pGame->score += SOFT_DROP_POINTS;
+            }
+        }
+
+        gameplay_UpdateGround( pGame, now, false );
+    }
 }

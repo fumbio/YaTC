@@ -10,5 +10,7 @@ bool tetromino_HasCell( const Tetromino *pTetromino, int x, int y );
 void tetromino_InitBag( TetrominoBag *pBag, uint32_t seed );
 TetrominoType tetromino_Next( TetrominoBag *pBag );
 bool tetromino_ColorType( TetrominoType type, Color *pColor );
+void tetromino_SetColorPalette( bool next );
+const char *tetromino_GetColorPaletteName( void );
 
 #endif // TETROMINO_H

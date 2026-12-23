@@ -1,4 +1,5 @@
 #include "interface.h"
+#include "tetromino.h"
 
 #include <inttypes.h>
 #include <stdio.h>
@@ -15,7 +16,7 @@
 #define INFO_LEFT             (                                395    )
 #define INFO_TOP              (                                 48    )
 #define INFO_LINE_HEIGHT      (                                 32    )
-#define PREVIEW_TOP           (                                212    )
+#define PREVIEW_TOP           (                                244    )
 #define GAME_OVER_TOP         (                                400    )
 #define CMD_INFO_TOP          (                                496    )
 #define TEXT_SCALE            (                                  2.0f )
@@ -109,6 +110,18 @@ bool interface_PollEvent( InterfaceEvent *pEvent )
             {
                 case SDL_SCANCODE_LEFT : { *pEvent = INTERFACE_LEFT;  break; }
                 case SDL_SCANCODE_RIGHT: { *pEvent = INTERFACE_RIGHT; break; }
+
+                case SDL_SCANCODE_M:
+                {
+                    if( false == event.key.repeat ) { *pEvent = INTERFACE_NEXT_PALETTE; }
+                    break;
+                }
+
+                case SDL_SCANCODE_N:
+                {
+                    if( false == event.key.repeat ) { *pEvent = INTERFACE_PREV_PALETTE; }
+                    break;
+                }
 
                 case SDL_SCANCODE_ESCAPE:
                 {
@@ -214,7 +227,8 @@ static bool interface_DrawCell( const Color *pColor, int x, int y )
 
 static bool interface_DrawTetromino( const Tetromino *pPiece, int left, int top, bool clipAbove )
 {
-    bool isOk = true;
+    bool  isOk = true;
+    Color color;
 
     for( int y = 0; y < TETROMINO_SIZE; ++y )
     {
@@ -222,7 +236,8 @@ static bool interface_DrawTetromino( const Tetromino *pPiece, int left, int top,
         {
             if( true == tetromino_HasCell( pPiece, x, y ) && ( false == clipAbove || pPiece->y + y >= 0 ) )
             {
-                if( false == interface_DrawCell( pPiece->pColor, left + ( pPiece->x + x ) * CELL_SIZE,
+                if( false == tetromino_ColorType( pPiece->type, &color ) ||
+                    false == interface_DrawCell( &color, left + ( pPiece->x + x ) * CELL_SIZE,
                                                 top + ( pPiece->y + y ) * CELL_SIZE ) )
                 {
                     isOk = false;
@@ -332,30 +347,35 @@ static bool interface_DrawText( const char *pText, int x, int y, float scale, co
 static bool interface_DrawInfo( const GameSession *pSession )
 {
     bool            isOk       = false;
-    char            scoreText[TEXT_BUFFER_SIZE];
-    char            linesText[TEXT_BUFFER_SIZE];
-    char            levelText[TEXT_BUFFER_SIZE];
+    char            scoreText  [TEXT_BUFFER_SIZE];
+    char            linesText  [TEXT_BUFFER_SIZE];
+    char            levelText  [TEXT_BUFFER_SIZE];
+    char            paletteName[TEXT_BUFFER_SIZE];
     float           scoreScale;
     float           linesScale;
     float           levelScale;
+    float           paletteNameScale;
     float           availableWidth;
     Tetromino       preview;
     const Gameplay *pGame      = &pSession->game;
 
     tetromino_Init( &preview, pGame->next, 0, 0 );
-    snprintf( scoreText, sizeof( scoreText ), "SCORE: %llu", pGame->score        );
-    snprintf( linesText, sizeof( linesText ), "LINES: %u"  , pGame->lines        );
-    snprintf( levelText, sizeof( levelText ), "LEVEL: %u"  , LEVEL_NUM( *pGame ) );
+    snprintf( scoreText  , sizeof( scoreText )  , "SCORE: %llu", pGame->score                    );
+    snprintf( linesText  , sizeof( linesText )  , "LINES: %u"  , pGame->lines                    );
+    snprintf( levelText  , sizeof( levelText )  , "LEVEL: %u"  , LEVEL_NUM( *pGame )             );
+    snprintf( paletteName, sizeof( paletteName ), "PALETTE: %s", tetromino_GetColorPaletteName() );
 
     availableWidth = WINDOW_WIDTH - INFO_LEFT - INFO_RIGHT_MARGIN;
 
-    scoreScale = interface_TextScale( scoreText, availableWidth );
-    linesScale = interface_TextScale( linesText, availableWidth );
-    levelScale = interface_TextScale( levelText, availableWidth );
+    scoreScale       = interface_TextScale( scoreText  , availableWidth );
+    linesScale       = interface_TextScale( linesText  , availableWidth );
+    levelScale       = interface_TextScale( levelText  , availableWidth );
+    paletteNameScale = interface_TextScale( paletteName, availableWidth );
 
-    if( true == interface_DrawText( scoreText, INFO_LEFT, INFO_TOP, scoreScale, &k_White ) &&
-        true == interface_DrawText( linesText, INFO_LEFT, INFO_TOP + INFO_LINE_HEIGHT, linesScale, &k_White ) &&
-        true == interface_DrawText( levelText, INFO_LEFT, INFO_TOP + 2 * INFO_LINE_HEIGHT, levelScale, &k_White ) )
+    if( true == interface_DrawText( scoreText  , INFO_LEFT, INFO_TOP, scoreScale, &k_White ) &&
+        true == interface_DrawText( linesText  , INFO_LEFT, INFO_TOP + INFO_LINE_HEIGHT, linesScale, &k_White ) &&
+        true == interface_DrawText( levelText  , INFO_LEFT, INFO_TOP + 2 * INFO_LINE_HEIGHT, levelScale, &k_White ) &&
+        true == interface_DrawText( paletteName, INFO_LEFT, INFO_TOP + 3 * INFO_LINE_HEIGHT, paletteNameScale, &k_White ) )
     {
         isOk = true;
         if( SESSION_START == pSession->state )
